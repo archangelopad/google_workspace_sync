@@ -34,8 +34,10 @@ jobs:
           SHARED_DRIVE_ID: "0AG9tYdqrfNRUUk9PVA"
           TARGET_FOLDER_ID: "0AG9tYdqrfNRUUk9PVA"
         run: |
-          python3 -c '
-          import mimetypes, os, google.auth
+          python3 - <<'EOF'
+          import mimetypes
+          import os
+          import google.auth
           from googleapiclient.discovery import build
           from googleapiclient.http import MediaFileUpload
 
@@ -55,15 +57,20 @@ jobs:
                   mime_type, _ = mimetypes.guess_type(local_path)
                   mime_type = mime_type or "application/octet-stream"
 
-                  escaped_name = fname.replace("\\", "\\\\").replace("\x27", "\\\x27")
-                  existing = service.files().list(
-                      q=f"name = \x27{escaped_name}\x27 and \x27{parent_id}\x27 in parents and trashed = false",
-                      corpora="drive",
-                      driveId=drive_id,
-                      includeItemsFromAllDrives=True,
-                      supportsAllDrives=True,
-                      fields="files(id, name)"
-                  ).execute().get("files", [])
+                  escaped_name = fname.replace("\\", "\\\\").replace("'", "\\'")
+                  existing = (
+                      service.files()
+                      .list(
+                          q=f"name = '{escaped_name}' and '{parent_id}' in parents and trashed = false",
+                          corpora="drive",
+                          driveId=drive_id,
+                          includeItemsFromAllDrives=True,
+                          supportsAllDrives=True,
+                          fields="files(id, name)",
+                      )
+                      .execute()
+                      .get("files", [])
+                  )
 
                   media = MediaFileUpload(local_path, mimetype=mime_type, resumable=True)
                   if existing:
@@ -71,15 +78,19 @@ jobs:
                       service.files().update(
                           fileId=file_id,
                           media_body=media,
-                          supportsAllDrives=True
+                          supportsAllDrives=True,
                       ).execute()
                       print(f"Updated {fname} ({file_id})")
                   else:
-                      created = service.files().create(
-                          body={"name": fname, "parents": [parent_id]},
-                          media_body=media,
-                          supportsAllDrives=True,
-                          fields="id, name"
-                      ).execute()
-                      print(f"Uploaded {created[\"name\"]} ({created[\"id\"]})")
-          '
+                      created = (
+                          service.files()
+                          .create(
+                              body={"name": fname, "parents": [parent_id]},
+                              media_body=media,
+                              supportsAllDrives=True,
+                              fields="id, name",
+                          )
+                          .execute()
+                      )
+                      print(f"Uploaded {created['name']} ({created['id']})")
+          EOF
