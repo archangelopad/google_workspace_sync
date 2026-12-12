@@ -22,6 +22,13 @@ jobs:
           workload_identity_provider: "projects/976816542453/locations/global/workloadIdentityPools/github-pool/providers/github"
           service_account: "github-drive-syncer@gh-drive-sync.iam.gserviceaccount.com"
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Google Drive client libraries
+        run: pip install --quiet google-auth google-api-python-client
+
       - name: Verify Shared Drive access
         env:
           SHARED_DRIVE_ID: "0AG9tYdqrfNRUUk9PVA"
